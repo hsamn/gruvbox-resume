@@ -1,0 +1,40 @@
+#!/bin/sh
+# Brings the commits of every branch to the branches based on it, by rebasing each one onto
+# its parent. The name tells the parent: security.soc is based on security, security on main.
+# Before that it takes over what another computer has pushed.
+
+start=$(git branch --show-current)
+before=$(git log --branches --format=%s)
+
+rebase() {
+	git rebase --quiet --fork-point "$1" "$2" || {
+		echo "Stopped at $2. Solve this, then run ./sync again."
+		exit 1
+	}
+}
+
+# Was the remote's newest commit ever part of this branch? Then there is nothing new.
+known() {
+	git rev-list "$1" $(git reflog show --format=%H "$1") | grep -q "$(git rev-parse "origin/$1")"
+}
+
+[ "$(git remote)" ] && git fetch --quiet --prune
+for branch in $(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin | grep -vx HEAD); do
+	git branch --quiet "$branch" "origin/$branch" 2>/dev/null || # a variant that is new here
+		known "$branch" || rebase "origin/$branch" "$branch"
+done
+
+for branch in $(git for-each-ref --format='%(refname:lstrip=2)' refs/heads); do
+	case $branch in
+		main) ;;
+		*.*)  rebase "${branch%.*}" "$branch" ;;
+		*)    rebase main "$branch" ;;
+	esac
+done
+
+git switch --quiet "$start"
+git --no-pager log --graph --oneline --branches --not main^@
+
+# A commit taken out of a branch is gone from the branches based on it too. Say so.
+after=$(git log --branches --format=%s)
+printf '%s\n' "$before" | grep -vxF "$after" | sed 's/^/Now only in git reflog: /'

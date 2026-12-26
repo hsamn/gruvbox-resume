@@ -1,0 +1,53 @@
+% What the PDF holds besides the page: its title, the links, and tags. Tags tell a screen reader what
+% is a heading, a list or a link, and in which order to read.
+
+\newcommand\pdf[1]{\special{pdf:#1}}
+\newcommand\stream[1]{\pdf{bcontent}\pdf{econtent}\pdf{code #1}} % right into the page, between two texts
+
+\newcommand\pdftitle[2]{\pdf{docinfo <</Title(#1) /Author(#2)>>}}
+
+
+% The tree of tags. Each one is an object @tag1, @tag2 ... with a list @kids1, @kids2 ... of what is in it.
+
+\newcount\tags
+\newcount\texts
+\AtBeginDocument{%
+  \pdf{obj @kids0 []}\pdf{obj @owners []}\pdf{obj @numbers [0 @owners]}%
+  \pdf{obj @tag0 <</Type/StructElem /S/Document /P @tree /K @kids0>>}%
+  \pdf{obj @tree <</Type/StructTreeRoot /K @tag0 /ParentTree <</Nums @numbers>>>>}%
+  \pdf{put @catalog <</Lang(en) /ViewerPreferences<</DisplayDocTitle true>> /MarkInfo<</Marked true>> /StructTreeRoot @tree>>}%
+  \pdf{put @thispage <</StructParents 0 /Tabs/S>>}}
+
+% \newtag{kind}{parent}: the number of the new tag is \the\tags
+\newcommand\newtag[2]{\global\advance\tags1
+  \pdf{obj @kids\the\tags\space []}%
+  \pdf{obj @tag\the\tags\space <</Type/StructElem /S/#1 /P @tag#2 /Pg @thispage /K @kids\the\tags>>}%
+  \pdf{put @kids#2 @tag\the\tags}}
+
+% \opentext[copy]{tag} ... \closetext: what is between them belongs to that tag, and is copied as "copy"
+\newcommand\opentext[2][]{\pdf{put @kids#2 \the\texts}\pdf{put @owners @tag#2}%
+  \stream{/Span <</MCID \the\texts\ifx/#1/\else/ActualText(#1)\fi>> BDC}}
+\newcommand\closetext{\stream{EMC}\global\advance\texts1 }
+
+
+% Every paragraph gets a tag of the current \kind, and every list item two, as the standard wants.
+
+\newcommand\kind{P}
+\newcommand\parent{0}
+\newcommand\listbody{LBody}
+\AddToHook{env/itemize/begin}{\newtag{L}\parent \edef\parent{\the\tags}\let\kind\listbody}
+\AddToHook{para/begin}{%
+  \ifx\kind\listbody \newtag{LI}\parent \newtag\kind{\the\numexpr\tags-1\relax}\else \newtag\kind\parent \fi
+  \xdef\current{\the\tags}\opentext\current}
+\AddToHook{para/end}{\closetext}
+
+
+% \weblink[copy]{address}{text}
+
+\newcommand\weblink[3][]{\closetext \newtag{Link}\current \opentext[#1]{\the\tags}%
+  \setbox0\hbox{#3}%
+  \pdf{ann @link\the\tags\space width \the\wd0 \space height \the\ht0 \space depth \the\dp0 \space
+    <</Type/Annot /Subtype/Link /Border[0 0 0] /A<</S/URI /URI(#2)>> /Contents(#3) /StructParent \the\tags>>}%
+  \pdf{put @kids\the\tags\space <</Type/OBJR /Obj @link\the\tags>>}%
+  \pdf{put @numbers \the\tags\space @tag\the\tags}%
+  \box0 \closetext \opentext\current}

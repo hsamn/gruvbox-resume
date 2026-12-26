@@ -1,0 +1,54 @@
+#!/bin/sh
+# Brings the newest fonts and colours from their makers. Downloads only what is new.
+# Look at the PDFs afterwards and commit. ./sync then carries it to the variants.
+
+set -e
+cd "$(dirname "$0")"
+[ "$(git branch --show-current)" = main ] || { echo "All variants share these files, so update them on main."; exit 1; }
+
+raw=https://raw.githubusercontent.com
+new=$(mktemp -d "${TMPDIR:-/tmp}/resume.XXXXXX")
+trap 'rm -rf "$new"' EXIT
+
+fetch() { curl -fsSL --output "$new/$1" "$2"; }
+changed() { echo "$1 in another way now, so ./update must learn it. Nothing was changed."; exit 1; }
+
+# newer owner/repo: is its newest release one that we do not have? $tag is its version.
+newer() {
+	page=$(curl -fsSLI --output /dev/null --write-out '%{url_effective}' "https://github.com/$1/releases/latest") || exit 1
+	tag=${page##*/}
+	echo "$page" >> "$new/releases"
+	! grep -qx "$page" fonts/releases
+}
+
+if newer rsms/inter; then
+	fetch inter.zip "https://github.com/rsms/inter/releases/download/$tag/Inter-${tag#v}.zip" # about 34 MB
+	unzip -p "$new/inter.zip" extras/ttf/Inter-Regular.ttf > "$new/Inter-Regular.ttf"
+	unzip -p "$new/inter.zip" extras/ttf/Inter-SemiBold.ttf > "$new/Inter-SemiBold.ttf"
+	unzip -p "$new/inter.zip" LICENSE.txt > "$new/LICENSE-Inter.txt"
+	rm "$new/inter.zip"
+	[ -z "$(find "$new" -size 0)" ] || changed "The Inter package is laid out"
+fi
+
+if newer adobe-fonts/source-serif; then
+	fetch SourceSerif4-Semibold.ttf "$raw/adobe-fonts/source-serif/$tag/TTF/SourceSerif4-Semibold.ttf"
+	fetch SourceSerif4Display-Semibold.ttf "$raw/adobe-fonts/source-serif/$tag/TTF/SourceSerif4Display-Semibold.ttf"
+	fetch LICENSE-SourceSerif4.md "$raw/adobe-fonts/source-serif/$tag/LICENSE.md"
+fi
+
+if newer JetBrains/JetBrainsMono; then
+	fetch JetBrainsMono-Regular.ttf "$raw/JetBrains/JetBrainsMono/$tag/fonts/ttf/JetBrainsMono-Regular.ttf"
+	fetch LICENSE-JetBrainsMono.txt "$raw/JetBrains/JetBrainsMono/$tag/OFL.txt"
+fi
+
+# gruvbox has no new releases, only new commits
+curl -fsSL "$raw/morhetz/gruvbox/master/colors/gruvbox.vim" |
+	sed -nE "s/^let s:gb\.([a-z0-9_]+) *= \['#([0-9a-fA-F]{6})'.*/\\\\definecolor{\1}{HTML}{\2}/p" > "$new/gruvbox.tex"
+grep -q faded_orange "$new/gruvbox.tex" || changed "gruvbox.vim is written"
+
+mv "$new/gruvbox.tex" .
+mv "$new"/* fonts/
+
+git diff --quiet -- gruvbox.tex fonts && echo "Everything is up to date." && exit
+git --no-pager diff --stat -- gruvbox.tex fonts
+echo "Look at the PDFs with make, commit, then run ./sync."
