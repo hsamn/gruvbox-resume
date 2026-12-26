@@ -10,7 +10,7 @@ PAGES      = light-paper light-hard light-medium light-soft dark-hard dark-mediu
 COLOURS    = $(PAGES:=-red) $(PAGES:=-green) $(PAGES:=-yellow) $(PAGES:=-blue) \
              $(PAGES:=-purple) $(PAGES:=-aqua) $(PAGES:=-orange)
 
-OUT        = pdf/$$(git branch --show-current)
+OUT        = pdf/$$(git branch --show-current 2>/dev/null || echo main)
 
 favourites: $(FAVOURITES)
 
@@ -21,7 +21,7 @@ all: printable
 printable $(COLOURS):
 	@mkdir -p $(OUT)/$@
 	@printf '%s' '\def\profile{$@}\input{resume}' | tectonic -o $(OUT)/$@ - 2>&1 | \
-		sed -nE '/^(error|l\.|note: downloading)/p'
+		sed -nE '/^(error|l\.|note: downloading)|not found/p'
 	@mv $(OUT)/$@/texput.pdf $(OUT)/$@/$(NAME).pdf 2>/dev/null # fails when there was an error above
 	@echo $(OUT)/$@/$(NAME).pdf
 
