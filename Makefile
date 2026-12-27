@@ -21,7 +21,7 @@ all: printable
 printable $(COLOURS):
 	@mkdir -p $(OUT)/$@
 	@printf '%s' '\def\profile{$@}\input{resume}' | tectonic -o $(OUT)/$@ - 2>&1 | \
-		sed -nE '/^(error|l\.|note: downloading)|not found/p'
+		sed -nE '/^(error|l\.|note: downloading)|not found|internet/p'
 	@mv $(OUT)/$@/texput.pdf $(OUT)/$@/$(NAME).pdf 2>/dev/null # fails when there was an error above
 	@echo $(OUT)/$@/$(NAME).pdf
 
