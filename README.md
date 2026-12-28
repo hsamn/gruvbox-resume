@@ -6,7 +6,8 @@ one command keeps them all up to date.
 
 ![Two of the 50 looks](example.png)
 
-The example belongs to Sindbad the Sailor, who has been between voyages since 809.
+The example belongs to Sindbad the Sailor, who has been between voyages since 809. His page as PDF:
+[printable], [light paper], [light soft aqua] and [dark soft aqua].
 
 ## Make it yours
 
@@ -98,3 +99,8 @@ gruvbox ever get one more colour, add its name to `COLOURS` in the Makefile.
 Simplicity after [Jake's Resume](https://github.com/jakegut/resume). Fonts: Inter, Source Serif 4
 and JetBrains Mono, each under the SIL Open Font License (see `fonts/`). Everything else is under the
 MIT License.
+
+[printable]: https://github.com/hsamn/gruvbox-resume/releases/latest/download/Sindbad-the-Sailor-printable.pdf
+[light paper]: https://github.com/hsamn/gruvbox-resume/releases/latest/download/Sindbad-the-Sailor-light-paper-blue.pdf
+[light soft aqua]: https://github.com/hsamn/gruvbox-resume/releases/latest/download/Sindbad-the-Sailor-light-soft-aqua.pdf
+[dark soft aqua]: https://github.com/hsamn/gruvbox-resume/releases/latest/download/Sindbad-the-Sailor-dark-soft-aqua.pdf
